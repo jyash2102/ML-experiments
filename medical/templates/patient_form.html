@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Patient' if patient else 'Register New Patient' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h3 class="fw-bold mb-1" style="color: var(--hospital-navy);">
+          <i class="bi bi-{{ 'pencil-square' if patient else 'person-plus-fill' }} text-primary me-2"></i>
+          {{ 'Edit Patient Profile' if patient else 'Register New Patient' }}
+        </h3>
+        <p class="text-muted small mb-0">
+          {{ 'Update personal and contact information for patient ' ~ patient['patient_id'] if patient else 'Create a unique medical identifier and record personal details' }}
+        </p>
+      </div>
+      <a href="{{ url_for('list_patients') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Patients
+      </a>
+    </div>
+
+    <div class="hospital-card">
+      <div class="hospital-card-header bg-light">
+        <h5 class="mb-0 fs-6">Patient Demographic &amp; Contact Details</h5>
+      </div>
+      <div class="hospital-card-body p-4">
+        <form method="POST" action="{{ url_for('edit_patient', patient_id=patient['patient_id']) if patient else url_for('new_patient') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <div class="row g-3">
+            <!-- Patient ID (Read-only / Auto-generated) -->
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold text-muted">Patient ID</label>
+              <input type="text" class="form-control font-monospace bg-light" name="patient_id" value="{{ patient['patient_id'] if patient else new_patient_id }}" readonly>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">System generated identifier</div>
+            </div>
+
+            <!-- Full Name -->
+            <div class="col-md-8">
+              <label for="name" class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+              <input type="text" class="form-control" id="name" name="name" placeholder="e.g. Ramesh Kumar" value="{{ patient['name'] if patient else form_data.get('name', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Full legal name of patient</div>
+            </div>
+
+            <!-- Age -->
+            <div class="col-md-4">
+              <label for="age" class="form-label small fw-semibold">Age (Years) <span class="text-danger">*</span></label>
+              <input type="number" class="form-control" id="age" name="age" min="1" max="125" placeholder="e.g. 45" value="{{ patient['age'] if patient else form_data.get('age', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Sensible range: 1 to 125</div>
+            </div>
+
+            <!-- Gender -->
+            <div class="col-md-4">
+              <label for="gender" class="form-label small fw-semibold">Gender <span class="text-danger">*</span></label>
+              <select class="form-select" id="gender" name="gender" required>
+                {% set cur_gender = patient['gender'] if patient else form_data.get('gender', 'Male') %}
+                <option value="Male" {% if cur_gender == 'Male' %}selected{% endif %}>Male</option>
+                <option value="Female" {% if cur_gender == 'Female' %}selected{% endif %}>Female</option>
+                <option value="Other" {% if cur_gender == 'Other' %}selected{% endif %}>Other</option>
+              </select>
+            </div>
+
+            <!-- Contact Number -->
+            <div class="col-md-4">
+              <label for="contact" class="form-label small fw-semibold">Contact Number <span class="text-danger">*</span></label>
+              <input type="tel" class="form-control" id="contact" name="contact" placeholder="e.g. 9876543210" value="{{ patient['contact'] if patient else form_data.get('contact', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">10-digit mobile or phone</div>
+            </div>
+          </div>
+
+          <hr class="my-4">
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('list_patients') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-check-circle me-1"></i> {{ 'Save Changes' if patient else 'Register Patient' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

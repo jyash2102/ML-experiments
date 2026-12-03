@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+{% block title %}Diabetes Risk Classification{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1" style="color: var(--hospital-navy);">
+      <i class="bi bi-cpu text-primary me-2"></i>Diabetes Risk Classification (ML Module)
+    </h3>
+    <p class="text-muted small mb-0">Supervised Logistic Regression pipeline trained on Pima Indians Diabetes dataset</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" class="btn btn-sm btn-outline-success" onclick="loadLowRiskDemo()">
+      <i class="bi bi-person-check me-1"></i> Load Low-Risk Sample
+    </button>
+    <button type="button" class="btn btn-sm btn-outline-danger" onclick="loadHighRiskDemo()">
+      <i class="bi bi-exclamation-triangle me-1"></i> Load High-Risk Sample
+    </button>
+  </div>
+</div>
+
+<!-- Ethical & Educational Warning Banner -->
+<div class="educational-banner mb-4">
+  <div class="d-flex align-items-center gap-2 mb-1">
+    <i class="bi bi-shield-exclamation text-warning fs-5"></i>
+    <strong class="text-dark">Educational Machine Learning Prototype — Clinical Disclaimer:</strong>
+  </div>
+  This model produces an <em>educational statistical estimate</em> based solely on retrospective patterns in the training data. It is <strong>NOT</strong> a certified diagnostic device, medical software, or prescription tool. In real clinical practice, diabetes diagnosis mandates certified laboratory venous blood assays (e.g., fasting plasma glucose, oral glucose tolerance test, or HbA1c) evaluated by licensed medical practitioners. Measurements entered here are not recorded to patient files unless explicitly filed as a clinical visit.
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Prediction Input Form -->
+  <div class="col-lg-7">
+    <div class="hospital-card h-100 mb-0">
+      <div class="hospital-card-header bg-light">
+        <h5 class="mb-0 fs-6">
+          <i class="bi bi-sliders text-primary me-2"></i>Enter Patient Clinical Parameters
+        </h5>
+        <span class="text-muted small">All 8 numerical features</span>
+      </div>
+      <div class="hospital-card-body p-4">
+        <form method="POST" action="{{ url_for('predict') }}" id="predictionForm" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <div class="row g-3">
+            <!-- Feature 1: Pregnancies -->
+            <div class="col-md-6">
+              <label for="Pregnancies" class="form-label small fw-semibold">
+                Pregnancies <span class="text-danger">*</span>
+              </label>
+              <input type="number" class="form-control form-control-sm" id="Pregnancies" name="Pregnancies" min="0" max="20" placeholder="e.g. 1" value="{{ form_data.get('Pregnancies', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Number of times pregnant (0 is valid)</div>
+            </div>
+
+            <!-- Feature 2: Glucose -->
+            <div class="col-md-6">
+              <label for="Glucose" class="form-label small fw-semibold">
+                Plasma Glucose (mg/dL) <span class="text-danger">*</span>
+              </label>
+              <input type="number" step="any" class="form-control form-control-sm" id="Glucose" name="Glucose" min="40" max="300" placeholder="e.g. 110" value="{{ form_data.get('Glucose', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">2-hr oral glucose tolerance test (40–300 mg/dL)</div>
+            </div>
+
+            <!-- Feature 3: Blood Pressure -->
+            <div class="col-md-6">
+              <label for="BloodPressure" class="form-label small fw-semibold">
+                Diastolic Blood Pressure (mmHg) <span class="text-danger">*</span>
+              </label>
+              <input type="number" step="any" class="form-control form-control-sm" id="BloodPressure" name="BloodPressure" min="40" max="140" placeholder="e.g. 72" value="{{ form_data.get('BloodPressure', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Diastolic blood pressure (40–140 mmHg)</div>
+            </div>
+
+            <!-- Feature 4: Skin Thickness -->
+            <div class="col-md-6">
+              <label for="SkinThickness" class="form-label small fw-semibold">
+                Triceps Skin Fold Thickness (mm) <span class="text-danger">*</span>
+              </label>
+              <input type="number" step="any" class="form-control form-control-sm" id="SkinThickness" name="SkinThickness" min="0" max="99" placeholder="e.g. 25" value="{{ form_data.get('SkinThickness', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Triceps skinfold (0 treated as missing / median-imputed)</div>
+            </div>
+
+            <!-- Feature 5: Insulin -->
+            <div class="col-md-6">
+              <label for="Insulin" class="form-label small fw-semibold">
+                2-Hour Serum Insulin (&mu;U/mL) <span class="text-danger">*</span>
+              </label>
+              <input type="number" step="any" class="form-control form-control-sm" id="Insulin" name="Insulin" min="0" max="900" placeholder="e.g. 80" value="{{ form_data.get('Insulin', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Serum insulin (0 treated as missing / median-imputed)</div>
+            </div>
+
+            <!-- Feature 6: BMI -->
+            <div class="col-md-6">
+              <label for="BMI" class="form-label small fw-semibold">
+                Body Mass Index (BMI, kg/m&sup2;) <span class="text-danger">*</span>
+              </label>
+              <input type="number" step="0.1" class="form-control form-control-sm" id="BMI" name="BMI" min="10" max="70" placeholder="e.g. 28.4" value="{{ form_data.get('BMI', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Weight in kg / (height in m)&sup2; (10–70)</div>
+            </div>
+
+            <!-- Feature 7: Diabetes Pedigree Function -->
+            <div class="col-md-6">
+              <label for="DiabetesPedigreeFunction" class="form-label small fw-semibold">
+                Diabetes Pedigree Function <span class="text-danger">*</span>
+              </label>
+              <input type="number" step="0.001" class="form-control form-control-sm" id="DiabetesPedigreeFunction" name="DiabetesPedigreeFunction" min="0.05" max="2.5" placeholder="e.g. 0.45" value="{{ form_data.get('DiabetesPedigreeFunction', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Genetic family history score (0.05–2.50)</div>
+            </div>
+
+            <!-- Feature 8: Age -->
+            <div class="col-md-6">
+              <label for="Age" class="form-label small fw-semibold">
+                Age (Years) <span class="text-danger">*</span>
+              </label>
+              <input type="number" class="form-control form-control-sm" id="Age" name="Age" min="21" max="120" placeholder="e.g. 45" value="{{ form_data.get('Age', '') }}" required>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Dataset baseline minimum age: 21 years</div>
+            </div>
+          </div>
+
+          <hr class="my-3">
+
+          <div class="d-flex justify-content-end gap-2">
+            <button type="reset" class="btn btn-outline-secondary btn-sm">Clear Form</button>
+            <button type="submit" class="btn btn-primary btn-sm px-4">
+              <i class="bi bi-lightning-charge me-1"></i> Classify Risk
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prediction Result Display -->
+  <div class="col-lg-5">
+    <div class="hospital-card h-100 mb-0">
+      <div class="hospital-card-header bg-light">
+        <h5 class="mb-0 fs-6"><i class="bi bi-graph-up-arrow text-primary me-2"></i>Classification Result</h5>
+      </div>
+      <div class="hospital-card-body p-4 d-flex flex-column justify-content-between">
+        {% if result %}
+          <div>
+            <div class="risk-card {% if result.is_risk %}high-risk{% else %}low-risk{% endif %}">
+              <div class="text-uppercase small fw-bold tracking-wide mb-1" style="font-size: 0.75rem;">
+                Model Classification Output
+              </div>
+              <h4 class="fw-bold mb-2">{{ result.label }}</h4>
+              <p class="small mb-2">
+                {% if result.is_risk %}
+                  The Logistic Regression pipeline identified characteristic biometric patterns associated with elevated diabetes risk in the training data.
+                {% else %}
+                  The model did not find indicators of elevated diabetic risk based on the provided biometric parameters.
+                {% endif %}
+              </p>
+              <hr class="my-2" style="opacity: 0.15;">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="small fw-semibold">Calculated Risk Probability:</span>
+                <span class="fs-5 fw-bold">{{ result.probability }}%</span>
+              </div>
+              <div class="progress" style="height: 10px;">
+                <div class="progress-bar {% if result.is_risk %}bg-warning{% else %}bg-success{% endif %}" role="progressbar" style="width: {{ result.probability }}%;" aria-valuenow="{{ result.probability }}" aria-valuemin="0" aria-valuemax="100"></div>
+              </div>
+            </div>
+
+            <div class="card bg-light border-0 p-3 mb-3">
+              <h6 class="fw-bold fs-7 mb-2 text-dark"><i class="bi bi-gear-wide-connected me-1"></i>Pipeline Transformations</h6>
+              <ul class="list-unstyled mb-0 small text-secondary">
+                <li><i class="bi bi-check2 text-success me-1"></i> Missing invalid 0s imputed with column medians</li>
+                <li><i class="bi bi-check2 text-success me-1"></i> Standard Scaler normalized z-scores: $(x - \mu) / \sigma$</li>
+                <li><i class="bi bi-check2 text-success me-1"></i> Logistic Sigmoid probability: $P(Y=1) = \frac{1}{1 + e^{-z}}$</li>
+              </ul>
+            </div>
+          </div>
+        {% else %}
+          <div class="text-center py-5 my-auto text-muted">
+            <i class="bi bi-heart-pulse fs-1 d-block mb-3 text-secondary" style="opacity: 0.4;"></i>
+            <h6 class="fw-bold text-dark mb-1">Awaiting Patient Biometrics</h6>
+            <p class="small text-muted mb-3">Fill out the clinical parameters on the left and click "Classify Risk", or select a demo sample above.</p>
+          </div>
+        {% endif %}
+
+        <div class="mt-3 p-3 bg-white border rounded small text-muted">
+          <i class="bi bi-info-circle me-1 text-primary"></i>
+          <strong>Note:</strong> Health measurements entered here are strictly used for live inference and are not stored in any patient's permanent database record.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Model Evaluation & Metrics Section -->
+<div class="hospital-card mb-4">
+  <div class="hospital-card-header">
+    <h5 class="mb-0">
+      <i class="bi bi-check-circle-fill text-success me-2"></i>Model Evaluation Metrics (Held-Out Test Set)
+    </h5>
+    <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">
+      Test Set Size: {{ dataset_info.test_samples }} samples (20%)
+    </span>
+  </div>
+  <div class="hospital-card-body p-4">
+    <div class="row g-3 mb-4 text-center">
+      <!-- Accuracy -->
+      <div class="col-sm-6 col-lg-3">
+        <div class="p-3 border rounded bg-light">
+          <div class="text-muted small text-uppercase fw-semibold">Accuracy</div>
+          <div class="fs-2 fw-bold text-primary">{{ ml_metrics.accuracy }}%</div>
+          <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">
+            {{ ml_metrics.explanations.accuracy }}
+          </small>
+        </div>
+      </div>
+
+      <!-- Precision -->
+      <div class="col-sm-6 col-lg-3">
+        <div class="p-3 border rounded bg-light">
+          <div class="text-muted small text-uppercase fw-semibold">Precision</div>
+          <div class="fs-2 fw-bold text-success">{{ ml_metrics.precision }}%</div>
+          <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">
+            {{ ml_metrics.explanations.precision }}
+          </small>
+        </div>
+      </div>
+
+      <!-- Recall -->
+      <div class="col-sm-6 col-lg-3">
+        <div class="p-3 border rounded bg-light">
+          <div class="text-muted small text-uppercase fw-semibold">Recall (Sensitivity)</div>
+          <div class="fs-2 fw-bold text-warning">{{ ml_metrics.recall }}%</div>
+          <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">
+            {{ ml_metrics.explanations.recall }}
+          </small>
+        </div>
+      </div>
+
+      <!-- F1-Score -->
+      <div class="col-sm-6 col-lg-3">
+        <div class="p-3 border rounded bg-light">
+          <div class="text-muted small text-uppercase fw-semibold">F1-Score</div>
+          <div class="fs-2 fw-bold text-dark">{{ ml_metrics.f1_score }}</div>
+          <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">
+            {{ ml_metrics.explanations.f1_score }}
+          </small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confusion Matrix Visual & Table -->
+    <div class="row g-4 align-items-center">
+      <div class="col-md-6 text-center">
+        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-image me-1"></i>Matplotlib Confusion Matrix Heatmap</h6>
+        <img src="{{ url_for('static', filename='images/confusion_matrix.png') }}" alt="Confusion Matrix Plot" class="img-fluid rounded border shadow-sm" style="max-height: 320px;">
+      </div>
+
+      <div class="col-md-6">
+        <h6 class="fw-bold text-dark mb-3"><i class="bi bi-grid-3x3 me-1"></i>Contingency Breakdown</h6>
+        <div class="table-responsive">
+          <table class="table table-bordered table-sm text-center small align-middle">
+            <thead class="table-light">
+              <tr>
+                <th rowspan="2">Actual Ground Truth</th>
+                <th colspan="2">Predicted Class</th>
+              </tr>
+              <tr>
+                <th class="text-success">Predicted Negative (0)</th>
+                <th class="text-danger">Predicted Positive (1)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th class="table-light">Actual Negative (0)</th>
+                <td class="bg-success-subtle fw-bold">
+                  True Negative (TN)<br><span class="fs-5">{{ ml_metrics.confusion_matrix.tn }}</span>
+                </td>
+                <td class="bg-warning-subtle fw-bold">
+                  False Positive (FP)<br><span class="fs-5">{{ ml_metrics.confusion_matrix.fp }}</span>
+                </td>
+              </tr>
+              <tr>
+                <th class="table-light">Actual Positive (1)</th>
+                <td class="bg-danger-subtle fw-bold">
+                  False Negative (FN)<br><span class="fs-5">{{ ml_metrics.confusion_matrix.fn }}</span>
+                </td>
+                <td class="bg-primary-subtle fw-bold">
+                  True Positive (TP)<br><span class="fs-5">{{ ml_metrics.confusion_matrix.tp }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted small mt-2">
+          <em>Important ML Principle:</em> The model is strictly evaluated on the held-out 20% test partition ({{ dataset_info.test_samples }} instances) and never tested on samples used during training.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Dataset Source & Population Limitations -->
+<div class="hospital-card">
+  <div class="hospital-card-header bg-light">
+    <h5 class="mb-0 fs-6"><i class="bi bi-journal-text text-primary me-2"></i>Dataset Source &amp; Demographic Limitations</h5>
+  </div>
+  <div class="hospital-card-body p-4 small text-secondary">
+    <p>
+      <strong>Data Origin &amp; Attribution:</strong> The training dataset is the National Institute of Diabetes and Digestive and Kidney Diseases (NIDDK) <em>Pima Indians Diabetes Database</em>.
+    </p>
+    <p class="mb-0">
+      <strong>Population &amp; Generalization Limitations:</strong> {{ dataset_info.limitations }}
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Helper functions for examiner lab demonstration
+function loadLowRiskDemo() {
+  document.getElementById('Pregnancies').value = 1;
+  document.getElementById('Glucose').value = 85;
+  document.getElementById('BloodPressure').value = 66;
+  document.getElementById('SkinThickness').value = 29;
+  document.getElementById('Insulin').value = 0;
+  document.getElementById('BMI').value = 26.6;
+  document.getElementById('DiabetesPedigreeFunction').value = 0.351;
+  document.getElementById('Age').value = 31;
+}
+
+function loadHighRiskDemo() {
+  document.getElementById('Pregnancies').value = 6;
+  document.getElementById('Glucose').value = 168;
+  document.getElementById('BloodPressure').value = 88;
+  document.getElementById('SkinThickness').value = 34;
+  document.getElementById('Insulin').value = 180;
+  document.getElementById('BMI').value = 38.2;
+  document.getElementById('DiabetesPedigreeFunction').value = 0.850;
+  document.getElementById('Age').value = 54;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Schedule Appointment{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8 col-xl-7">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div>
+        <h3 class="fw-bold mb-1" style="color: var(--hospital-navy);">
+          <i class="bi bi-calendar-plus text-primary me-2"></i>Schedule Consultation Appointment
+        </h3>
+        <p class="text-muted small mb-0">Book a doctor visit for a registered patient</p>
+      </div>
+      <a href="{{ url_for('list_appointments') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i> Back to Appointments
+      </a>
+    </div>
+
+    <div class="hospital-card">
+      <div class="hospital-card-header bg-light">
+        <h5 class="mb-0 fs-6">Appointment Information</h5>
+      </div>
+      <div class="hospital-card-body p-4">
+        {% if not patients %}
+          <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            No patients are currently registered. You must register at least one patient before scheduling an appointment.
+            <div class="mt-2">
+              <a href="{{ url_for('new_patient') }}" class="btn btn-warning btn-sm">Register Patient First</a>
+            </div>
+          </div>
+        {% else %}
+        <form method="POST" action="{{ url_for('new_appointment') }}" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+          <div class="row g-3">
+            <!-- Patient Selection -->
+            <div class="col-12">
+              <label for="patient_id" class="form-label small fw-semibold">Patient <span class="text-danger">*</span></label>
+              <select class="form-select" id="patient_id" name="patient_id" required>
+                <option value="">-- Select Registered Patient --</option>
+                {% for p in patients %}
+                  <option value="{{ p['patient_id'] }}" {% if (selected_patient_id == p['patient_id']) or (form_data.get('patient_id') == p['patient_id']) %}selected{% endif %}>
+                    {{ p['name'] }} (ID: {{ p['patient_id'] }}, {{ p['gender'] }}, Age {{ p['age'] }})
+                  </option>
+                {% endfor %}
+              </select>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Appointments can only be scheduled for existing registered patients.</div>
+            </div>
+
+            <!-- Doctor Selection -->
+            <div class="col-12">
+              <label for="doctor_name" class="form-label small fw-semibold">Consulting Doctor <span class="text-danger">*</span></label>
+              <select class="form-select" id="doctor_name" name="doctor_name" required>
+                {% for doc in doctors %}
+                  <option value="{{ doc }}" {% if form_data.get('doctor_name') == doc %}selected{% endif %}>
+                    {{ doc }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <!-- Appointment Date -->
+            <div class="col-md-6">
+              <label for="appointment_date" class="form-label small fw-semibold">Appointment Date <span class="text-danger">*</span></label>
+              <input type="date" class="form-control" id="appointment_date" name="appointment_date" value="{{ form_data.get('appointment_date', default_date) }}" required>
+            </div>
+
+            <!-- Appointment Time -->
+            <div class="col-md-6">
+              <label for="appointment_time" class="form-label small fw-semibold">Appointment Time <span class="text-danger">*</span></label>
+              <input type="time" class="form-control" id="appointment_time" name="appointment_time" value="{{ form_data.get('appointment_time', '10:00') }}" required>
+            </div>
+
+            <!-- Reason for Visit -->
+            <div class="col-12">
+              <label for="reason" class="form-label small fw-semibold">Reason for Visit / Chief Complaint <span class="text-danger">*</span></label>
+              <textarea class="form-control" id="reason" name="reason" rows="3" placeholder="e.g. Regular diabetes checkup, fasting glucose review, joint pain evaluation..." required>{{ form_data.get('reason', '') }}</textarea>
+              <div class="form-text text-muted" style="font-size: 0.72rem;">Brief description of symptoms or consultation purpose.</div>
+            </div>
+          </div>
+
+          <hr class="my-4">
+
+          <div class="d-flex justify-content-end gap-2">
+            <a href="{{ url_for('list_appointments') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-calendar-check me-1"></i> Confirm Appointment
+            </button>
+          </div>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

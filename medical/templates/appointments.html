@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Appointment Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1" style="color: var(--hospital-navy);">Appointment Management</h3>
+    <p class="text-muted small mb-0">Consultation schedule, patient bookings, and status tracking</p>
+  </div>
+  <a href="{{ url_for('new_appointment') }}" class="btn btn-primary">
+    <i class="bi bi-calendar-plus-fill me-1"></i> Schedule New Appointment
+  </a>
+</div>
+
+<!-- Filter Bar Card -->
+<div class="hospital-card mb-4">
+  <div class="hospital-card-body p-3">
+    <form method="GET" action="{{ url_for('list_appointments') }}" class="row g-2 align-items-center">
+      <div class="col-md-4 col-sm-6">
+        <label class="form-label small text-muted mb-1">Filter by Status</label>
+        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="All" {% if selected_status == 'All' %}selected{% endif %}>All Statuses</option>
+          <option value="Scheduled" {% if selected_status == 'Scheduled' %}selected{% endif %}>Scheduled</option>
+          <option value="Completed" {% if selected_status == 'Completed' %}selected{% endif %}>Completed</option>
+          <option value="Cancelled" {% if selected_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+        </select>
+      </div>
+
+      <div class="col-md-4 col-sm-6">
+        <label class="form-label small text-muted mb-1">Filter by Date</label>
+        <input type="date" name="date" class="form-control form-control-sm" value="{{ selected_date or '' }}" onchange="this.form.submit()">
+      </div>
+
+      <div class="col-md-4 col-sm-12 d-flex align-items-end gap-2 mt-sm-auto pt-2">
+        <button type="submit" class="btn btn-sm btn-primary flex-grow-1">Apply Filters</button>
+        {% if selected_status != 'All' or selected_date %}
+          <a href="{{ url_for('list_appointments') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Appointments List Table -->
+<div class="hospital-card">
+  <div class="hospital-card-header">
+    <h5 class="mb-0">
+      <i class="bi bi-calendar-range text-primary me-2"></i>Appointments List
+      <span class="badge bg-light text-primary border ms-2 font-monospace">{{ appointments|length }} total</span>
+    </h5>
+    <div class="d-flex gap-2">
+      <span class="badge-status badge-scheduled">Scheduled</span>
+      <span class="badge-status badge-completed">Completed</span>
+      <span class="badge-status badge-cancelled">Cancelled</span>
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hospital align-middle">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Patient</th>
+          <th>Consulting Doctor</th>
+          <th>Date &amp; Time</th>
+          <th>Reason for Visit</th>
+          <th>Status</th>
+          <th class="text-end">Update Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td><span class="text-muted font-monospace">#{{ a['id'] }}</span></td>
+          <td>
+            <a href="{{ url_for('view_patient', patient_id=a['patient_id']) }}" class="fw-semibold text-primary text-decoration-none">
+              {{ a['patient_name'] }}
+            </a>
+            <div><small class="text-muted font-monospace">{{ a['patient_id'] }}</small></div>
+          </td>
+          <td>
+            <div class="fw-medium text-dark">{{ a['doctor_name'].split('(')[0] }}</div>
+            <small class="text-muted">{{ a['doctor_name'].split('(')[1].replace(')', '') if '(' in a['doctor_name'] else '' }}</small>
+          </td>
+          <td>
+            <div class="fw-medium">{{ a['appointment_date'] }}</div>
+            <small class="text-muted"><i class="bi bi-clock me-1"></i>{{ a['appointment_time'] }}</small>
+          </td>
+          <td>
+            <span class="small text-secondary">{{ a['reason'] }}</span>
+          </td>
+          <td>
+            {% if a['status'] == 'Scheduled' %}
+              <span class="badge-status badge-scheduled">Scheduled</span>
+            {% elif a['status'] == 'Completed' %}
+              <span class="badge-status badge-completed">Completed</span>
+            {% else %}
+              <span class="badge-status badge-cancelled">Cancelled</span>
+            {% endif %}
+          </td>
+          <td class="text-end">
+            <div class="dropdown d-inline-block">
+              <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                Change Status
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                {% if a['status'] != 'Scheduled' %}
+                <li>
+                  <form method="POST" action="{{ url_for('update_appointment_status_route', appointment_id=a['id']) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="status" value="Scheduled">
+                    <button type="submit" class="dropdown-item small text-primary">
+                      <i class="bi bi-clock me-2"></i>Mark as Scheduled
+                    </button>
+                  </form>
+                </li>
+                {% endif %}
+                {% if a['status'] != 'Completed' %}
+                <li>
+                  <form method="POST" action="{{ url_for('update_appointment_status_route', appointment_id=a['id']) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="status" value="Completed">
+                    <button type="submit" class="dropdown-item small text-success">
+                      <i class="bi bi-check2-circle me-2"></i>Mark as Completed
+                    </button>
+                  </form>
+                </li>
+                {% endif %}
+                {% if a['status'] != 'Cancelled' %}
+                <li>
+                  <form method="POST" action="{{ url_for('update_appointment_status_route', appointment_id=a['id']) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="status" value="Cancelled">
+                    <button type="submit" class="dropdown-item small text-danger">
+                      <i class="bi bi-x-circle me-2"></i>Mark as Cancelled
+                    </button>
+                  </form>
+                </li>
+                {% endif %}
+              </ul>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center text-muted py-5">
+            <i class="bi bi-calendar-x fs-1 d-block mb-2 text-secondary"></i>
+            No appointments match the selected filters.
+            <div class="mt-2">
+              <a href="{{ url_for('new_appointment') }}" class="btn btn-sm btn-primary">Schedule New Appointment</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

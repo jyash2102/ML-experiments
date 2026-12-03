@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Patient Profile — {{ patient['name'] }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h3 class="fw-bold mb-0" style="color: var(--hospital-navy);">{{ patient['name'] }}</h3>
+      <span class="badge bg-light text-primary border font-monospace fs-6">{{ patient['patient_id'] }}</span>
+    </div>
+    <p class="text-muted small mb-0">Registered on {{ patient['registered_on'] }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('edit_patient', patient_id=patient['patient_id']) }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-pencil me-1"></i> Edit Details
+    </a>
+    <a href="{{ url_for('new_appointment', patient_id=patient['patient_id']) }}" class="btn btn-outline-primary btn-sm">
+      <i class="bi bi-calendar-plus me-1"></i> Book Appointment
+    </a>
+    <a href="{{ url_for('medical_records', patient_id=patient['patient_id']) }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-clipboard2-plus me-1"></i> Add Visit Record
+    </a>
+  </div>
+</div>
+
+<!-- Patient Summary Information Card -->
+<div class="hospital-card mb-4">
+  <div class="hospital-card-header">
+    <h5 class="mb-0"><i class="bi bi-person-badge text-primary me-2"></i>Patient Information</h5>
+  </div>
+  <div class="hospital-card-body">
+    <div class="row g-3">
+      <div class="col-sm-6 col-md-3">
+        <div class="text-muted small">Age</div>
+        <div class="fw-semibold fs-5">{{ patient['age'] }} years</div>
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <div class="text-muted small">Gender</div>
+        <div class="fw-semibold fs-5">{{ patient['gender'] }}</div>
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <div class="text-muted small">Contact Number</div>
+        <div class="fw-semibold fs-5 font-monospace">{{ patient['contact'] }}</div>
+      </div>
+      <div class="col-sm-6 col-md-3">
+        <div class="text-muted small">Registration Date</div>
+        <div class="fw-semibold fs-5">{{ patient['registered_on'] }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Appointments History for this Patient -->
+  <div class="col-lg-6">
+    <div class="hospital-card h-100 mb-0">
+      <div class="hospital-card-header">
+        <h5><i class="bi bi-calendar-check text-primary me-2"></i>Appointments History</h5>
+        <a href="{{ url_for('new_appointment', patient_id=patient['patient_id']) }}" class="btn btn-sm btn-outline-primary">
+          + Book
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hospital">
+          <thead>
+            <tr>
+              <th>Doctor</th>
+              <th>Date &amp; Time</th>
+              <th>Reason</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in appointments %}
+            <tr>
+              <td class="fw-semibold">{{ a['doctor_name'].split('(')[0] }}</td>
+              <td>
+                <div>{{ a['appointment_date'] }}</div>
+                <small class="text-muted">{{ a['appointment_time'] }}</small>
+              </td>
+              <td><span class="small">{{ a['reason'] }}</span></td>
+              <td>
+                {% if a['status'] == 'Scheduled' %}
+                  <span class="badge-status badge-scheduled">Scheduled</span>
+                {% elif a['status'] == 'Completed' %}
+                  <span class="badge-status badge-completed">Completed</span>
+                {% else %}
+                  <span class="badge-status badge-cancelled">Cancelled</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="4" class="text-center text-muted py-4">No appointments scheduled for this patient.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Medical Visit History for this Patient -->
+  <div class="col-lg-6">
+    <div class="hospital-card h-100 mb-0">
+      <div class="hospital-card-header">
+        <h5><i class="bi bi-journal-medical text-primary me-2"></i>Medical Visit History</h5>
+        <a href="{{ url_for('medical_records', patient_id=patient['patient_id']) }}" class="btn btn-sm btn-outline-primary">
+          + Record
+        </a>
+      </div>
+      <div class="hospital-card-body p-0">
+        {% if medical_records %}
+          <div class="list-group list-group-flush">
+            {% for r in medical_records %}
+            <div class="list-group-item p-3">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong class="text-primary">{{ r['diagnosis'] }}</strong>
+                <span class="badge bg-light text-dark border small">{{ r['visit_date'] }}</span>
+              </div>
+              <div class="mb-1 small"><strong>Symptoms:</strong> {{ r['symptoms'] }}</div>
+              {% if r['notes'] %}
+                <div class="text-muted small"><strong>Notes:</strong> {{ r['notes'] }}</div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-center text-muted py-4">No medical visit records found for this patient.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

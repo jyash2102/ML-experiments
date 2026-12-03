@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Patient Management{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h3 class="fw-bold mb-1" style="color: var(--hospital-navy);">Patient Directory</h3>
+    <p class="text-muted small mb-0">Browse, search, register, and manage patient medical profiles</p>
+  </div>
+  <a href="{{ url_for('new_patient') }}" class="btn btn-primary">
+    <i class="bi bi-person-plus-fill me-1"></i> Register New Patient
+  </a>
+</div>
+
+<!-- Search & Filter Card -->
+<div class="hospital-card mb-4">
+  <div class="hospital-card-body p-3">
+    <form method="GET" action="{{ url_for('list_patients') }}" class="row g-2 align-items-center">
+      <div class="col-md-9 col-sm-8">
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" name="q" class="form-control border-start-0 ps-0" placeholder="Search by Patient ID (e.g. P001) or Patient Name..." value="{{ search_query or '' }}">
+        </div>
+      </div>
+      <div class="col-md-3 col-sm-4 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1">Search</button>
+        {% if search_query %}
+          <a href="{{ url_for('list_patients') }}" class="btn btn-outline-secondary">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Patients Table Card -->
+<div class="hospital-card">
+  <div class="hospital-card-header">
+    <h5 class="mb-0">
+      <i class="bi bi-people text-primary me-2"></i>Registered Patients
+      <span class="badge bg-light text-primary border ms-2 font-monospace">{{ patients|length }} total</span>
+    </h5>
+    {% if search_query %}
+      <span class="text-muted small">Showing results for "{{ search_query }}"</span>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hospital align-middle">
+      <thead>
+        <tr>
+          <th>Patient ID</th>
+          <th>Full Name</th>
+          <th>Age</th>
+          <th>Gender</th>
+          <th>Contact Number</th>
+          <th>Registration Date</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in patients %}
+        <tr>
+          <td>
+            <span class="badge bg-light text-primary border font-monospace px-2 py-1">
+              {{ p['patient_id'] }}
+            </span>
+          </td>
+          <td class="fw-semibold text-dark">{{ p['name'] }}</td>
+          <td>{{ p['age'] }} yrs</td>
+          <td>
+            {% if p['gender'] == 'Male' %}
+              <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Male</span>
+            {% elif p['gender'] == 'Female' %}
+              <span class="badge bg-danger-subtle text-danger-emphasis border border-danger-subtle">Female</span>
+            {% else %}
+              <span class="badge bg-secondary-subtle text-secondary-emphasis">Other</span>
+            {% endif %}
+          </td>
+          <td><span class="text-muted font-monospace">{{ p['contact'] }}</span></td>
+          <td><span class="text-muted small">{{ p['registered_on'] }}</span></td>
+          <td class="text-end">
+            <div class="btn-group btn-group-sm">
+              <a href="{{ url_for('view_patient', patient_id=p['patient_id']) }}" class="btn btn-outline-primary" title="View Patient Details">
+                <i class="bi bi-eye"></i> View
+              </a>
+              <a href="{{ url_for('edit_patient', patient_id=p['patient_id']) }}" class="btn btn-outline-secondary" title="Edit Patient Details">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ p['patient_id'] }}" title="Delete Patient">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+
+            <!-- Delete Confirmation Modal -->
+            <div class="modal fade text-start" id="deleteModal{{ p['patient_id'] }}" tabindex="-1" aria-labelledby="deleteModalLabel{{ p['patient_id'] }}" aria-hidden="true">
+              <div class="modal-dialog">
+                <div class="modal-content">
+                  <div class="modal-header bg-danger-subtle text-danger-emphasis">
+                    <h5 class="modal-title" id="deleteModalLabel{{ p['patient_id'] }}">
+                      <i class="bi bi-exclamation-triangle-fill me-2"></i>Confirm Patient Deletion
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body">
+                    <p class="mb-2">Are you sure you want to permanently delete patient <strong>{{ p['name'] }}</strong> (ID: <code>{{ p['patient_id'] }}</code>)?</p>
+                    <div class="alert alert-warning py-2 mb-0 small">
+                      <i class="bi bi-info-circle me-1"></i>
+                      <strong>Cascade Effect:</strong> All associated appointment records and clinical visit logs for this patient will also be safely removed.
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <form method="POST" action="{{ url_for('delete_patient_route', patient_id=p['patient_id']) }}" class="d-inline">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <button type="submit" class="btn btn-danger btn-sm">Yes, Delete Patient</button>
+                    </form>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" class="text-center text-muted py-5">
+            <i class="bi bi-person-x fs-1 d-block mb-2 text-secondary"></i>
+            {% if search_query %}
+              No patients found matching "<strong>{{ search_query }}</strong>".
+              <div class="mt-2">
+                <a href="{{ url_for('list_patients') }}" class="btn btn-sm btn-outline-secondary">Reset Search</a>
+              </div>
+            {% else %}
+              No patients registered in the system yet.
+              <div class="mt-2">
+                <a href="{{ url_for('new_patient') }}" class="btn btn-sm btn-primary">Register First Patient</a>
+              </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
